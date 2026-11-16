@@ -3,19 +3,26 @@ title: AnakPickup
 <<declare $action_ok = false>>
 <<declare $by_phone = false>>
 <<declare $return_trip = false>>
+<<declare $can_escort = false>>
+<<declare $school_deadline = "">>
+<<declare $school_missed = false>>
 <<declare $pickup_open = false>>
 <<declare $pickup_promised = false>>
 <<declare $pickup_mentioned = false>>
 <<declare $affinity = 0>>
 
 <<if $by_phone and (not $return_trip or not $pickup_open)>>
-    Anak: Halo, Pak? Aku masih sama Bu Guru. Nanti aku kabarin, ya. #line:anak_phone_hello
+    <<if $school_missed>>
+        Anak: Aku pulang sendiri, Pak. Tadi aku tunggu sampai jam {$school_deadline}. #line:anak_phone_left
+    <<else>>
+        Anak: Halo, Pak? Kalau perlu dijemput, nanti aku kabarin. #line:anak_phone_hello
+    <<endif>>
     <<stop>>
 <<elseif $by_phone and $pickup_promised>>
     Anak: Aku di gerbang, Pak. Yang ada tukang ciloknya. #line:anak_phone_promised
     <<stop>>
 <<elseif $by_phone>>
-    Anak: Pak, udah bubar. Bapak bisa jemput? Tinggal aku sama tukang cilok. #line:anak_pickup_phone
+    Anak: Pak, udah bubar. Bapak bisa jemput? Aku tunggu sampai jam {$school_deadline}. #line:anak_pickup_phone
 <<elseif $return_trip>>
     <<if $pickup_promised>>
         Anak: Pak! Di sini. Aku udah bilang sama Bu Guru Bapak yang jemput. #line:anak_pickup_promised
@@ -44,9 +51,9 @@ title: AnakPickup
     <<else>>
         Anak: Eh, bentar, Pak. Bu Guru lagi manggil. Kayaknya aku udah ada yang jemput. #line:anak_pickup_expired
     <<endif>>
--> Ayo pulang. <<if not $by_phone and $return_trip>> #line:anak_escort_home
+-> Ayo pulang. <<if not $by_phone and $return_trip and $can_escort>> #line:anak_escort_home
     <<npc_action escort>>
--> Ayo berangkat ke sekolah. <<if not $by_phone and not $return_trip>> #line:anak_escort_school
+-> Ayo berangkat ke sekolah. <<if not $by_phone and not $return_trip and $can_escort>> #line:anak_escort_school
     <<npc_action escort>>
 -> Bapak belum bisa. #line:anak_pickup_decline
     Anak: Ya udah. Aku bilang Bu Guru dulu. #line:anak_pickup_declined

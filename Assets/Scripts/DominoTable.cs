@@ -102,7 +102,8 @@ namespace BapakSimulator
         private void StartRound(int amount)
         {
             if (!open || playing || player.IsPaused || !household.IsDayRunning ||
-                (amount > 0 && !household.TrySpendCash(amount))) return;
+                (amount > 0 && !household.TryCommit(TransactionKind.Domino, null,
+                    () => household.TrySpendCash(amount)))) return;
             currentStake = amount;
             hasBoard = false;
             passes = 0;
@@ -202,7 +203,15 @@ namespace BapakSimulator
             playing = false;
             int returned = winner == 0 ? currentStake * SeatCount : winner < 0 ? currentStake : 0;
             int paid = Mathf.Min(returned, int.MaxValue - household.Cash);
-            if (paid > 0) household.Progression.CreditCash(paid);
+            if (paid > 0 && !household.TryCommit(TransactionKind.Domino, null, () =>
+                {
+                    household.Progression.CreditCash(paid);
+                    return true;
+                }))
+            {
+                status.text = household.Message;
+                return;
+            }
             string result = winner < 0 ? "Seri." : winner == 0 ? "Bapak menang." : $"{neighbors[winner - 1].DisplayName} menang.";
             status.text = currentStake == 0 ? result : $"{result} Taruhan Rp{currentStake:N0} • Kembali Rp{paid:N0}.";
             household.ReportActivity(status.text);

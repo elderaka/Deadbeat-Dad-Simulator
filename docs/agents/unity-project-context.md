@@ -2,10 +2,49 @@
 title: "Unity Project Context"
 type: context
 status: living
-updated: 2026-11-10
+updated: 2026-11-12
 ---
 
 # Unity Project Context
+
+## Rural Kampung environment — 2026-11-12
+
+- Title and Kampung share `Assets/Housing/Foothill/Rural/rural-kampung.prefab`: tile-roof facades, rice paddies, tropical vegetation, utility details and a mountain backdrop. Use `KampungScenerySetup` from **Bapak Simulator → Art** to regenerate; `KampungSceneryCheck` validates references and six existing routes.
+- Scenery uses Editor-authored mesh/material assets. Original gameplay colliders, household component records, approved house FBXs and baked navigation are preserved. Surrounding farmland has ground collision but no added NPC destinations; decorative vegetation/fences remain non-solid.
+- Unity import, route connectivity, FBX checks and the existing M01 Play Mode/save test passed. Human traversal and Android performance remain unverified. No player build was made. See the [environment handoff](../journal/2026-11-12-rural-kampung.md).
+
+## Kampung family agenda — 2026-11-11
+
+- The HUD and phone Catatan show current family activities, their end times, and pickup status. The full phone view also shows the four commute legs.
+- Kampung runs 06:00–22:00. Anak's school runs 08:20–12:00 and Ibu's factory shift runs 08:25–14:00. Calls during those blocks give a busy notice with the end time. The return pickup options open after each activity. Unclaimed residents wait at their own stop until 19:00, then target home autonomously.
+- Pak Sopir's standing coverage settles at 13:00. A new booking later in the day uses the available time remaining before 19:00. Checkpoint v10 stores the booked fulfillment minute and reads the earlier playtest saves. Ibu's agreed school coverage still resolves off-screen, using an available interval after her shift.
+
+## M01 pickup and arrears trial — 2026-11-11
+
+- The shared Pak Sopir dialogue schedules or skips the next pickup without changing today's booking. Checkpoint v9 stores the skipped day and adds completed ojol fares to the recap. The v8 playtest fixture remains readable.
+- Pak Yanto's TV offer requires disclosed arrears that still exist on a later day. The ledger supplies the disclosure date, and the resident's flags track knowledge and response.
+
+## Bed save and pause exit — 2026-11-11
+
+- In Kampung, **Tidur & simpan** at the bed ends and saves a day once pickup has resolved. If the clock ends the day first, the bed offers **Simpan & mulai hari berikutnya**. The recap reports a failed write and the bed allows a retry before the next morning.
+- **Jeda → Keluar ke Menu Utama** returns to the title screen. **Continue** starts the next morning after a bed save. Between bed saves, the most recent committed transaction or day-start checkpoint is still available for recovery. Active physical activities restart from scene setup.
+- The Unity Play Mode check exercised the bed interaction, pause Exit to Title, and the title Continue button. It also verified that an automatic day end waits for the bed and that a failed bed write can be retried.
+
+## Kampung playtest controls — 2026-11-11
+
+- In the Unity Editor or a development build, press **Ctrl+Shift+5** while Bapak is on foot and free to interact. The panel shows the numeric commands and **I** opens the household readout. **5** closes the current day and shows its recap. Reopen the panel and press **5** again to start the next morning.
+- Viewing the panel leaves the current checkpoint alone. A state-changing command first creates a copy under `Saves/Playtests`. Key **7** starts a separate copy of the [Mampus day-five fixture](../../Assets/Settings/mampus-day-five-playtest.json) at 15:00 with Rp11,000 and the Rp18,000 bill due. Title Continue opens the regular run.
+- The readout measures the ojol trip from order acceptance to delivery using the household clock and the vehicle fuel counters. Net fare estimates the cost of the fuel used at the pump's current price. For pacing, use the default 1× clock.
+- The milestone Play Mode check used a simulated keyboard to verify the chord, numbered commands, scratch save isolation, and fixture reload. It also verified that advancing through day end settles wages before writing the recap.
+- Before public release, disable **Enable Debug Hotkey** on the Kampung `PlaytestDebug` component. Keep the binding and fixture for future development. Release players also gate the shortcut off.
+
+## Household economy trial — 2026-11-11
+
+- The build starts in `prototype-title.unity`. New Game and Continue load Kampung. New Game opens a fresh run slot. The first successful day-start save makes the run available to Continue.
+- Checkpoint v8 stores the last committed clock minute, current school pickup occurrence, the ledger, bill occurrences, and wage balances in the same file as the wallet, inventory, vehicles, and NPC flags. Older checkpoints still resume after their last completed day. Physical positions and active activities restart from the scene.
+- `CheckpointSave` coordinates commits and rolls back the affected state when a transaction cannot be written. `HouseholdLedger` tracks ordered entries and recap totals. Keep multi-owner changes such as a sale's item removal and wallet credit inside one commit.
+- Kampung trials an electricity bill of Rp18,000 due on day 2 and every three days thereafter. Ibu's factory shift supplies the pay time on day 2 and every two days thereafter. The trial pays Rp14,000 per payday, of which Rp7,000 goes to the household under an authored standing agreement. Values are provisional.
+- `PickupOccurrence` distinguishes pending, confirmed coverage, and fulfillment. Kampung wires Anak's escort start and arrival for the measured return leg. Paid coverage reserves the fee and fulfills off-screen only if settlement succeeds. The day recap compares the measured leg and records the paid fee.
 
 ## Bobber gravity and bank lift — 2026-11-10
 

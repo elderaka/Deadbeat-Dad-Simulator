@@ -41,6 +41,9 @@ namespace BapakSimulator
         }
 
         private bool Sell(ItemDefinition item, int count, int unitPrice)
+            => household.TryCommit(TransactionKind.Sale, item.PersistentId, () => ApplySale(item, count, unitPrice));
+
+        private bool ApplySale(ItemDefinition item, int count, int unitPrice)
         {
             long total = (long)count * unitPrice;
             if (!isActiveAndEnabled || !household.IsConfigured || total > int.MaxValue - household.Cash ||

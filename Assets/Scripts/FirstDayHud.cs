@@ -7,6 +7,8 @@ namespace BapakSimulator
         [SerializeField] private PickupDay day;
         [SerializeField] private ItemInventory catchBag;
         [SerializeField] private PlayerController player;
+        [SerializeField] private SchoolPickupDialogue school;
+        [SerializeField] private FactoryPickupRequest factory;
         [SerializeField] private UnityEngine.UI.Text status;
         [SerializeField] private UnityEngine.UI.Text prompt;
         [SerializeField] private bool compact;
@@ -58,12 +60,15 @@ namespace BapakSimulator
                 shownObjective = day.Objective;
                 shownMessage = day.Message;
                 string time = $"{shownMinute / 60:00}:{shownMinute % 60:00}";
-                status.text = recap is DayRecap summary
-                    ? FormatRecap(summary, day.PreviousRecap, day.RestLocationLabel)
+                string value = recap is DayRecap summary
+                    ? FormatRecap(summary, day.PreviousRecap, day.RestMessage)
                     : compact
                         ? $"<size=28><b>{time}</b></size>   <color=#F6CD87>HARI {Mathf.Max(1, shownDay)}</color>\n<b>Rp{shownCash:N0}</b>{bag}\n{(showNotice ? shownMessage : shownObjective)}"
                         : $"{time}  |  Sisa: {day.MinutesRemaining}m  |  Mancing: {day.FishingMinutes}m  |  Rp{shownCash}{bag}\n" +
                           $"Hari {Mathf.Max(1, shownDay)} • {shownObjective}\n{shownMessage}";
+                if (day.IsDayRunning && school != null && factory != null)
+                    value += $"\n{school.CallerName} • {school.Agenda}\n{factory.CallerName} • {factory.Agenda}";
+                status.text = value;
             }
 
             string target = player.FocusedInteractable?.Prompt;
@@ -75,15 +80,22 @@ namespace BapakSimulator
             prompt.text = nextPrompt;
         }
 
-        private static string FormatRecap(DayRecap recap, DayRecap? previous, string restLocation)
+        private static string FormatRecap(DayRecap recap, DayRecap? previous, string restMessage)
         {
             string cast = recap.FirstCastMinute is int minute ? $"{minute / 60:00}:{minute % 60:00}" : "—";
+            int reclaimed = previous is DayRecap manual && manual.Pickup == PickupProvider.Bapak &&
+                recap.Pickup is PickupProvider.Ibu or PickupProvider.PaidTransport
+                ? Mathf.Max(0, manual.PickupMinutes - recap.PickupMinutes) : 0;
+            string pickupTime = reclaimed > 0 ? $" • Hemat {reclaimed}m perjalanan pulang" : $" • {recap.PickupMinutes}m";
+            string pickupFee = recap.PickupFee > 0 ? $" • Rp{recap.PickupFee:N0}" : "";
             string comparison = previous is DayRecap last
                 ? $"\nHari {last.DayNumber}: {PickupLabel(last.Pickup)} • Rp{last.Expenses} • {last.FishingMinutes}m • {last.Catches} ikan"
                 : string.Empty;
-            return $"Hari {recap.DayNumber} selesai • Jemput: {PickupLabel(recap.Pickup)}\n" +
-                $"Keluar Rp{recap.Expenses} | Mancing {recap.FishingMinutes}m | Ikan {recap.Catches}\n" +
-                $"Lempar pertama: {cast}{comparison}\n{restLocation}: mulai hari berikutnya";
+            string work = recap.OjolFares > 0 ? $" | Ojol {recap.OjolFares} order" : string.Empty;
+            return $"Hari {recap.DayNumber} selesai • Jemput: {PickupLabel(recap.Pickup)}{pickupTime}{pickupFee}\n" +
+                $"Masuk Rp{recap.Income:N0} | Keluar Rp{recap.Expenses:N0} | Δ Utang Rp{recap.DebtChange:N0}\n" +
+                $"Mancing {recap.FishingMinutes}m | Ikan {recap.Catches} | Lempar {cast}{work}{comparison}\n" +
+                restMessage;
         }
 
         private static string PickupLabel(PickupProvider provider) => provider switch

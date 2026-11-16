@@ -13,8 +13,15 @@ namespace BapakSimulator
         private int answeredDay;
 
         public string CallerName => caller.Profile.DisplayName;
-        public bool HasIncomingCall => isActiveAndEnabled && household.CanPromiseManualPickup && !household.ManualPickupPromised &&
+        public bool HasIncomingCall => isActiveAndEnabled && household.CanStartManualPickup && !household.ManualPickupPromised &&
             escortDialogue.IsAtReturnStop && household.Minute >= ringMinute && answeredDay != household.DayNumber;
+        internal string Agenda => household.SchoolPickupMissed ? "pulang sendiri" :
+            household.IsSchoolPickupResolved ? "jemput selesai" :
+            household.Minute >= household.PickupStartMinute && household.HasScheduledPickup ?
+                $"jadwal jemput {NpcResident.FormatMinute(household.PickupResolutionMinute)}" :
+            household.Minute >= household.PickupStartMinute ?
+                $"tunggu di sekolah s.d. {NpcResident.FormatMinute(household.PickupDeadline)}" :
+                caller.Agenda;
 
         private void Awake()
         {

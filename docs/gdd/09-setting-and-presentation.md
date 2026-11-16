@@ -3,7 +3,7 @@ title: "09 — Setting, Camera and Presentation"
 status: proposed
 type: design
 tags: [gdd]
-updated: 2026-11-02
+updated: 2026-11-12
 ---
 
 # 09 — Setting, Camera and Presentation
@@ -12,6 +12,8 @@ updated: 2026-11-02
 
 ## Place fantasy
 A recognizable Indonesian industrial suburb inspired by the Cikarang–Karawang–Bekasi atmosphere: factory shift traffic, narrow neighborhood roads, school gates, warungs, modest houses and local fishing ponds.
+
+**Update 2026-11-12:** The creator requested a rural Indonesian map. The prototype now interprets the village as a fictional West Java foothill kampung, retaining the textile workplace on its outskirts. Rice plots, clay-tile roofs, banana gardens, coconut palms, bamboo and a mountain horizon establish the rural setting. Final regional identity remains provisional. See [ADR-0007](../decisions/ADR-0007-rural-kampung-map.md).
 
 **Do not claim a fully researched real-world map.** Fictionalize names and geography; specific landmarks and factual detail require later research.
 

@@ -114,7 +114,7 @@ namespace BapakSimulator
             }
 
             if (!resident.TryGetTravelActivity(out var activity) || activity.location == null ||
-                activity.startMinute < resumeRoutineMinute || resident.IsTalkingInPerson || resident.HoldRoutineTravel)
+                activity.startMinute < resumeRoutineMinute || resident.IsTalkingInPerson)
             {
                 ReleasePath();
                 return;

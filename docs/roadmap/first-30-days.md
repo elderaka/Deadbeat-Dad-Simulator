@@ -31,3 +31,11 @@ updated: 2026-11-11
 Track play time per day; compulsory travel and pickup minutes; discretionary time after obligations; wallet and debt; fish/ojol net contribution after fuel and fees; family task coverage; follow-through on promises; resident awareness; and whether a player can tell the story of their last seven days.
 
 Use **short targeted scenarios first**. The first economy [milestone](milestone-01-economy-and-consequences.md) should validate a two-day and seven-day consequence chain before anyone builds all thirty days of content.
+
+## Playable days and calendar jumps
+
+Keep one played day equal to one calendar day in the opening week. Pickup deadlines, paydays, and the effects of a promise need consecutive mornings for the player to learn them. Kampung's authored 06:00–22:00 day takes 10 minutes 40 seconds of uninterrupted clock time at 1.5 in-game minutes per second. Early sleep, pauses, and time costs change actual session length. The [12–15 minute day](../gdd/12-open-questions.md) remains a candidate for hands-on testing.
+
+Once the player establishes a routine, try an optional jump over three to seven routine days. Preview which obligations are covered and what they will cost. Advance each date through the same budget and schedule rules, and return control before a new decision is due. Show wages, payments, pickups, and exceptions in the summary.
+
+For a first ending trial, target 15–20 actively played days at roughly 12–15 minutes per day, or about three to five hours. The calendar can cover a longer span through agreed routine and later chapter jumps. Let endings reflect a sustained household outcome. An epilogue can show longer changes such as Anak's development. These are pacing hypotheses for playtesting.

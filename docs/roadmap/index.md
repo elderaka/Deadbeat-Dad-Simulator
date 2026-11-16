@@ -11,7 +11,7 @@ updated: 2026-11-11
 
 **M00 — Bare technical / playable slice: ACHIEVED as a prototype.** The main branch contains first-person Kampung, the five-unit starter compound, transport/escorts, phone/Yarn conversations, a playable fishing fight and sales, authored ojol routes, bill and pinjol screens, simulated judol, day/night cycle and checkpoint saving. See [prototype log](neighborhood-phone.md) for previously reported scripted Unity checks. This is **not** evidence of a balanced economy, polished first-time-user experience, Android certification or real-player acceptance.
 
-**M01 — Recurring economy and first consequence loop: NEXT / PROPOSED.** Deliver transaction-safe persistence, Ibu's earned wage contributions and recurring essentials, net earning choices, visible delayed financial/NPC consequences and a time-reclaimed recap. Validate through short responsible/reckless playthroughs before broad expansion. [Milestone brief + acceptance tests](milestone-01-economy-and-consequences.md).
+**M01 — Recurring economy and first consequence loop: IN PROGRESS.** The pre-sprint foundation passed creator playtest. The first sprint trials a one-day pickup pause, Pak Yanto's next-day offer, and a recap that shows the pickup fee, return-leg time saved, and observed fishing or ojol activity. [Milestone brief + acceptance tests](milestone-01-economy-and-consequences.md).
 
 **M02 — Connected progression proof: PROPOSED, after M01.** Prototype two fishing locations (paid pond/public river), one meaningful vehicle improvement, one functional home upgrade, and one family milestone that changes the daily loop. [Progression GDD](../gdd/16-connected-progression.md) · [First 30 in-game days: pacing sketch](first-30-days.md).
 

@@ -12,6 +12,7 @@ namespace BapakSimulator
             public string RunSlot;
             public DifficultyPreset Preset;
             public bool IncludeHistory;
+            public bool Playtest;
         }
 
         private static Request pending;

@@ -26,9 +26,14 @@ namespace BapakSimulator
         private string path;
         private bool recoveredBackup;
         private string titleRunSlot;
+        private bool writable;
+        private readonly HouseholdLedger ledger = new();
 
         public string DifficultyId { get; private set; }
         public bool HasInheritedHistory { get; private set; }
+        internal bool IsPlaytest { get; private set; }
+        internal CheckpointData.TransactionData? LastTransaction => ledger.Last;
+        internal double FuelUsedLiters => vehicles.Sum(vehicle => vehicle.FuelUsedLiters);
 
         private void Start()
         {
@@ -46,8 +51,10 @@ namespace BapakSimulator
             }
 
             var launch = NewGameLaunch.Take(slotId);
-            titleRunSlot = launch?.RunSlot;
-            path = CheckpointFile.GetPath(titleRunSlot ?? slot.ToString("N"));
+            IsPlaytest = launch?.Playtest == true;
+            titleRunSlot = IsPlaytest ? null : launch?.RunSlot;
+            path = IsPlaytest ? CheckpointFile.GetPlaytestPath(launch.RunSlot) :
+                CheckpointFile.GetPath(titleRunSlot ?? slot.ToString("N"));
             if (launch?.Preset != null)
             {
                 if (finances == null || !finances.isActiveAndEnabled)
@@ -62,14 +69,16 @@ namespace BapakSimulator
                 finances.SetInheritedLoan(launch.IncludeHistory ? launch.Preset.InheritedDebt : 0,
                     launch.Preset.InheritedDebtDueDay);
             }
-            if (Load()) day.DayFinished += Save;
+            writable = Load();
+            if (writable) day.DayStarted += Save;
             if (launch?.Preset == null || newGameSequence == null || !newGameSequence.TryPlay(day.StartAfterCheckpoint))
                 day.StartAfterCheckpoint();
         }
 
         private void OnDestroy()
         {
-            if (day != null) day.DayFinished -= Save;
+            if (day == null) return;
+            day.DayStarted -= Save;
         }
 
         private static bool Index<T>(T[] definitions, Func<T, string> getId, Dictionary<string, T> index)
@@ -146,12 +155,23 @@ namespace BapakSimulator
         {
             if (data.version != CheckpointData.CurrentVersion || data.cash < 0 || data.latest == null ||
                 data.loanOutstanding < 0 || (data.loanOutstanding == 0 ? data.loanDueDay != 0 || !string.IsNullOrEmpty(data.loanOfferId) : data.loanDueDay < 1) ||
-                (finances == null && (data.billPaid || data.loanOutstanding > 0)) ||
-                !data.latest.IsValid || data.previous == null ||
-                (data.latest.day == 1 ? data.previous.day != 0 :
+                data.paidBills < 0 || data.wagePayments < 0 || data.wageRecipientCash < 0 ||
+                (finances == null && (data.paidBills > 0 || data.loanOutstanding > 0 ||
+                    data.wagePayments > 0 || data.wageRecipientCash > 0)) ||
+                (data.latest.day == 0 ? data.activeDay == null : !data.latest.IsValid) ||
+                (data.activeDay != null && (!day.IsValidActiveDay(data.activeDay, data.cash) ||
+                    data.activeDay.day != data.latest.day + 1)) ||
+                data.previous == null ||
+                (data.latest.day <= 1 ? data.previous.day != 0 :
                     !data.previous.IsValid || data.previous.day != data.latest.day - 1) ||
-                data.relationships == null || data.inventory == null || data.completedTrips == null || data.vehicles == null || data.npcFlags == null)
+                data.relationships == null || data.inventory == null || data.completedTrips == null ||
+                data.vehicles == null || data.npcFlags == null || data.transactions == null)
                 return false;
+
+            int savedDay = data.activeDay?.day ?? data.latest.day;
+            if ((data.transportSkipDay != 0 && (!data.recurringTransport ||
+                    data.transportSkipDay < savedDay || data.transportSkipDay > savedDay + 1)) ||
+                !HouseholdLedger.IsValid(data.transactions, savedDay)) return false;
 
             if (data.risk == null || (riskArcade == null && data.risk.Length > 0)) return false;
             var riskIds = new HashSet<string>();
@@ -172,37 +192,114 @@ namespace BapakSimulator
                     vehiclesById.ContainsKey(vehicle.id) && vehicleIds.Add(vehicle.id));
         }
 
-        private void Restore(CheckpointData data)
+        private void Restore(CheckpointData data, bool loading = true)
         {
             day.Progression.RestoreCheckpoint(data);
             day.RestoreCheckpoint(data);
             finances?.Restore(data);
-            riskArcade?.Restore(data.risk);
+            riskArcade?.Restore(data.risk, loading);
             DifficultyId = data.difficultyId;
             HasInheritedHistory = data.inheritedHistory;
+            ledger.Restore(data.transactions);
+            if (inventory != null) inventory.Clear();
             foreach (var entry in data.inventory) inventory.TryAdd(itemsById[entry.id], entry.value);
+            foreach (var trip in trips) trip.RestoreCompletedDay(0);
             foreach (string id in data.completedTrips) tripsById[id].RestoreCompletedDay(day.DayNumber);
             foreach (var vehicle in data.vehicles) vehiclesById[vehicle.id].RestoreCheckpoint(vehicle);
         }
 
+        internal bool TryCommit(TransactionKind kind, string sourceId, Func<bool> apply)
+        {
+            if (!writable || !isActiveAndEnabled || !day.IsDayRunning)
+            {
+                day.ReportActivity("Perubahan belum disimpan. Coba lagi saat hari berjalan.");
+                return false;
+            }
+
+            var before = Capture();
+            // Actions validate before changing state. Only committed actions enter the ledger.
+            if (!apply()) return false;
+            int cashChange = day.Cash - before.cash;
+            ledger.Add(new CheckpointData.TransactionData
+            {
+                day = day.DayNumber,
+                minute = day.Minute,
+                kind = kind,
+                sourceId = sourceId,
+                cashChange = cashChange,
+                cashIn = Math.Max(0, cashChange + (long)day.ExpensesToday - before.activeDay.expenses),
+                debtChange = (finances?.LoanOutstanding ?? 0) - before.loanOutstanding
+            });
+            if (Write(Capture())) return true;
+
+            Restore(before, loading: false);
+            day.ReportActivity("Perubahan dibatalkan karena penyimpanan gagal.");
+            return false;
+        }
+
+        internal void GetDayTotals(int dayNumber, out long income, out long debtChange, out int ojolFares) =>
+            ledger.GetDayTotals(dayNumber, out income, out debtChange, out ojolFares);
+
+        internal int LastTransactionDay(TransactionKind kind, string sourceId) => ledger.LastDay(kind, sourceId);
+
+        internal bool TryForkPlaytest()
+        {
+            if (IsPlaytest) return writable;
+            if (!writable) return false;
+            string destination = CheckpointFile.GetPlaytestPath(Guid.NewGuid().ToString("N"));
+            if (!TryWriteSnapshot(destination, Capture(), keepBackup: false)) return false;
+            path = destination;
+            titleRunSlot = null;
+            recoveredBackup = false;
+            IsPlaytest = true;
+            return true;
+        }
+
+        internal bool TryCreatePlaytest(TextAsset fixture, out NewGameLaunch.Request request)
+        {
+            request = null;
+            if (!writable || fixture == null) return false;
+            CheckpointData data;
+            try { data = CheckpointData.Read(fixture.text); }
+            catch (ArgumentException error)
+            {
+                Debug.LogWarning($"Invalid playtest fixture '{fixture.name}'. {error.Message}", fixture);
+                return false;
+            }
+
+            string runSlot = Guid.NewGuid().ToString("N");
+            if (!TryWriteSnapshot(CheckpointFile.GetPlaytestPath(runSlot), data, keepBackup: false)) return false;
+            request = new NewGameLaunch.Request { SceneSlot = slotId, RunSlot = runSlot, Playtest = true };
+            return true;
+        }
+
         private void Save()
         {
-            if (!isActiveAndEnabled || !day.LastRecap.HasValue) return;
+            if (isActiveAndEnabled) Write(Capture());
+        }
 
-            var data = new CheckpointData
+        internal bool TrySaveAtRest() =>
+            writable && isActiveAndEnabled && !day.IsDayRunning && day.LastRecap.HasValue && Write(Capture());
+
+        private CheckpointData Capture() => new CheckpointData
             {
                 version = CheckpointData.CurrentVersion,
                 cash = day.Cash,
                 risk = riskArcade != null ? riskArcade.Capture() : Array.Empty<RiskGameState>(),
                 difficultyId = DifficultyId,
                 inheritedHistory = HasInheritedHistory,
-                billPaid = finances != null && finances.BillPaid,
+                paidBills = finances?.PaidBills ?? 0,
+                wagePayments = finances?.WagePayments ?? 0,
+                wageRecipientCash = finances?.WageRecipientCash ?? 0,
                 loanOutstanding = finances != null ? finances.LoanOutstanding : 0,
                 loanDueDay = finances != null ? finances.LoanDueDay : 0,
                 loanOfferId = finances != null ? finances.LoanOfferId : null,
                 recurringTransport = day.HasRecurringTransport,
-                latest = new CheckpointData.RecapData(day.LastRecap.Value),
+                transportSkipDay = day.TransportSkipDay,
+                latest = new CheckpointData.RecapData(day.LastRecap.GetValueOrDefault()),
                 previous = new CheckpointData.RecapData(day.PreviousRecap.GetValueOrDefault()),
+                activeDay = day.CaptureActiveDay(),
+                transactions = ledger.Capture(),
                 relationships = day.Progression.Relationships.Select(entry => new CheckpointData.Entry(entry.Key, entry.Value)).ToArray(),
                 inventory = inventory == null ? Array.Empty<CheckpointData.Entry>() :
                     inventory.Stacks.Select(stack => new CheckpointData.Entry(stack.Key.PersistentId, stack.Value)).ToArray(),
@@ -211,19 +308,37 @@ namespace BapakSimulator
                 vehicles = vehicles.Select(vehicle => vehicle.CaptureCheckpoint()).ToArray()
             };
 
+        private bool Write(CheckpointData data)
+        {
+            if (!TryWriteSnapshot(path, data, recoveredBackup)) return false;
+            recoveredBackup = false;
+            if (titleRunSlot != null)
+            {
+                try { NewGameLaunch.Remember(slotId, titleRunSlot); }
+                catch (PlayerPrefsException error)
+                {
+                    Debug.LogWarning($"Could not update the Continue slot. {error.Message}", this);
+                }
+            }
+            return true;
+        }
+
+        private bool TryWriteSnapshot(string destination, CheckpointData data, bool keepBackup)
+        {
             try
             {
                 if (!IsValid(data) || (inventory != null && inventory.Stacks.Any(stack =>
                     !itemsById.TryGetValue(stack.Key.PersistentId, out var definition) || definition != stack.Key)))
                     throw new InvalidDataException("Checkpoint contains invalid or unregistered data.");
-                CheckpointFile.Write(path, data, recoveredBackup);
-                if (titleRunSlot != null) NewGameLaunch.Remember(slotId, titleRunSlot);
-                recoveredBackup = false;
+                CheckpointFile.Write(destination, data, keepBackup);
             }
             catch (Exception exception) when (IsSaveError(exception))
             {
                 Debug.LogWarning($"Checkpoint for '{name}' could not be saved. {exception.Message}", this);
+                return false;
             }
+
+            return true;
         }
 
         private static bool IsSaveError(Exception error) =>

@@ -2,13 +2,19 @@ title: IbuCommute
 ---
 <<declare $factory_waiting = false>>
 <<declare $factory_promised = false>>
+<<declare $factory_self_return = false>>
+<<declare $factory_done = false>>
 <<declare $factory_deadline = "">>
 <<if $factory_waiting>>
     Ibu: Pak, aku udah di luar pabrik. Bisa jemput? Aku tunggu sampai jam {$factory_deadline}. Lewat itu aku jalan. #line:ibu_factory_request
 <<elseif $factory_promised>>
     Ibu: Aku masih di depan pabrik. Tadi bilangnya sampai jam {$factory_deadline}, ya. #line:ibu_factory_promised
+<<elseif $factory_self_return>>
+    Ibu: Aku pulang sendiri aja, Pak. #line:ibu_factory_self_return
+<<elseif $factory_done>>
+    Ibu: Makasih udah jemput tadi, Pak. #line:ibu_factory_done
 <<elseif $by_phone>>
-    Ibu: Halo, Pak. Ada apa? Kalau soal jemput, nanti aku kabarin. #line:ibu_phone_hello
+    Ibu: Halo, Pak. Ada apa? #line:ibu_phone_hello
 <<elseif $return_trip>>
     Ibu: Oh, udah sampai. Sebentar, aku ambil rantang. #line:ibu_return
 <<else>>
@@ -24,16 +30,16 @@ title: IbuCommute
 -> Pulang duluan saja. <<if $factory_waiting>> #line:ibu_factory_decline
     <<npc_action decline_factory_pickup>>
     Ibu: Ya udah, aku jalan. Nasinya di magic com, ya. #line:ibu_factory_declined
--> Ayo ke pabrik. <<if not $by_phone and not $return_trip>> #line:ibu_escort_factory
+-> Ayo ke pabrik. <<if not $by_phone and not $return_trip and $can_escort>> #line:ibu_escort_factory
     <<npc_action escort>>
--> Ayo pulang. <<if not $by_phone and $return_trip>> #line:ibu_escort_home
+-> Ayo pulang. <<if not $by_phone and $return_trip and $can_escort>> #line:ibu_escort_home
     <<npc_action escort>>
 -> Bisa tolong jemput Anak? <<if $pickup_open>> #line:ibu_ask_pickup
     <<npc_action ask_coverage>>
     <<if $action_ok>>
         Ibu: Bisa. Biar aku yang jemput hari ini. #line:ibu_pickup_yes
     <<else>>
-        Ibu: Jam segitu aku masih di line, Pak. Coba tanya Pak Sopir. #line:ibu_pickup_no
+        Ibu: Aku nggak bisa jemput hari ini, Pak. Coba tanya Pak Sopir. #line:ibu_pickup_no
     <<endif>>
 -> Nanti saja. #line:ibu_close
 ===
@@ -41,8 +47,12 @@ title: IbuCommute
 title: PakSopir
 ---
 <<declare $transport_fee = "">>
-<<declare $transport_recurring = false>>
-<<if $transport_recurring and not $pickup_open>>
+<<declare $transport_today = false>>
+<<declare $transport_can_change_tomorrow = false>>
+<<declare $transport_tomorrow_paused = false>>
+<<if $transport_tomorrow_paused>>
+    Pak Sopir: Besok saya lewati, Pak. Lusa balik ke jadwal biasa. #line:sopir_tomorrow_paused
+<<elseif $transport_today>>
     Pak Sopir: Udah masuk catatan saya, Pak. Anak tinggal tunggu di gerbang. #line:sopir_active
 <<else>>
     Pak Sopir: Bisa saya jemput sekalian, Pak. Rp{$transport_fee} sekali jemput. #line:sopir_offer
@@ -53,6 +63,20 @@ title: PakSopir
         Pak Sopir: Sip. Tolong bilang Anak tunggu di gerbang yang biasa, ya. #line:sopir_confirmed
     <<else>>
         Pak Sopir: Belum bisa saya masukin, Pak. Coba cek saldo sama jadwalnya dulu. #line:sopir_refused
+    <<endif>>
+-> Besok saya jemput sendiri, Pak. <<if $transport_can_change_tomorrow and not $transport_tomorrow_paused>> #line:sopir_skip_tomorrow
+    <<npc_action pause_transport_tomorrow>>
+    <<if $action_ok>>
+        Pak Sopir: Besok saya lewati, Pak. Kalau hari ini sudah dijadwalkan, tetap jalan. #line:sopir_skip_confirmed
+    <<else>>
+        Pak Sopir: Belum berubah, Pak. Coba lagi. #line:sopir_skip_failed
+    <<endif>>
+-> Besok jadi minta dijemput, Pak. <<if $transport_tomorrow_paused>> #line:sopir_resume_tomorrow
+    <<npc_action resume_transport_tomorrow>>
+    <<if $action_ok>>
+        Pak Sopir: Oke, besok balik ke jadwal biasa. #line:sopir_resume_confirmed
+    <<else>>
+        Pak Sopir: Belum berubah, Pak. Coba lagi. #line:sopir_resume_failed
     <<endif>>
 -> Nanti saja. #line:sopir_close
 ===
@@ -89,12 +113,12 @@ title: OjolPassenger
     <<if $action_ok>>
         {$ride_rider}: Oke. Saya tunggu di marka {$ride_pickup}. #line:ojol_accepted
     <<endif>>
--> Lagi seret, To. Tagihan belum kebayar. <<if $buyout_disclose>> #line:yanto_disclose
+-> Lagi seret, To. Ada tunggakan. <<if $buyout_disclose>> #line:yanto_disclose
     <<npc_action disclose_finances>>
     <<if $action_ok>>
-        <<jump PakYantoBuyout>>
+        Pak Yanto: Waduh. Kalau besok masih seret, coba mampir lagi, Pak. #line:yanto_disclose_followup
     <<endif>>
--> Soal TV kemarin, To... <<if $buyout_available>> #line:yanto_reopen
+-> Soal tunggakan kemarin, To... <<if $buyout_available>> #line:yanto_reopen
     <<jump PakYantoBuyout>>
 -> Nanti saja. #line:ojol_close
 ===

@@ -348,36 +348,30 @@ namespace BapakSimulator
                 : provider != PickupProvider.Bapak || household.ManualPickupPromised ? "Dikonfirmasi"
                 : "Belum diatur";
 
-            AppendResponsibility(text, "Jemput Anak", pickupState,
-                $"{FormatTime(household.PickupStartMinute)}–{FormatTime(household.PickupDeadline)}", pickupOwner,
+            string pickupTime = household.HasScheduledPickup ? FormatTime(household.PickupResolutionMinute) :
+                $"{FormatTime(household.PickupStartMinute)}–{FormatTime(household.PickupDeadline)}";
+            AppendResponsibility(text, "Jemput Anak", pickupState, pickupTime, pickupOwner,
                 provider == PickupProvider.PaidTransport ? household.TransportFee : 0);
             text.Append("\n\n");
             AppendResponsibility(text, finances.BillName,
                 finances.BillPaid ? "Lunas" : finances.BillOverdue ? "Terlambat" : "Belum bayar",
                 $"Hari {finances.BillDueDay}", "Bapak", finances.BillAmount);
 
-            text.Append("\n\n<b>Perjalanan keluarga</b>");
-            foreach (var commute in commutes)
+            text.Append("\n\n<b>Agenda keluarga</b>\n").Append(school.CallerName).Append(" • ").Append(school.Agenda)
+                .Append('\n').Append(factory.CallerName).Append(" • ").Append(factory.Agenda);
+            if (fullPhone && commutes.Length > 0)
             {
-                string mark = commute.State switch
+                text.Append("\n\n<b>Perjalanan keluarga</b>");
+                foreach (var commute in commutes)
                 {
-                    CommuteLeg.Progress.Complete => "Selesai",
-                    CommuteLeg.Progress.Underway => "Dalam perjalanan",
-                    _ => "Belum"
-                };
-                text.Append('\n').Append(commute.Label).Append(" • ").Append(mark);
-            }
-            if (factory.State != FactoryPickupRequest.RequestState.None)
-            {
-                string status = factory.State switch
-                {
-                    FactoryPickupRequest.RequestState.Waiting => $"menunggu di pabrik sampai {FormatTime(factory.Deadline)}",
-                    FactoryPickupRequest.RequestState.Promised => $"dijanjikan jemput • {FormatTime(factory.Deadline)}",
-                    FactoryPickupRequest.RequestState.Completed => "sudah dijemput",
-                    FactoryPickupRequest.RequestState.Expired => "waktu tunggu habis • pulang sendiri",
-                    _ => "pulang sendiri"
-                };
-                text.Append("\n\n").Append(factory.CallerName).Append(" • ").Append(status);
+                    string mark = commute.State switch
+                    {
+                        CommuteLeg.Progress.Complete => "Selesai",
+                        CommuteLeg.Progress.Underway => "Dalam perjalanan",
+                        _ => "Belum"
+                    };
+                    text.Append('\n').Append(commute.Label).Append(" • ").Append(mark);
+                }
             }
 
             if (finances.LoanOutstanding > 0)

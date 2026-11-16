@@ -19,6 +19,8 @@ namespace BapakSimulator
         public int shares;
         public int stockDay;
 
+        internal RiskGameState Copy() => (RiskGameState)MemberwiseClone();
+
         public bool IsValid => !string.IsNullOrWhiteSpace(id) && spent >= 0 && returned >= 0 &&
             dueDay >= 0 && pendingPayout >= 0 && stockPrice >= 0 && shares >= 0 && stockDay >= 0 &&
             (dueDay == 0 ? pendingPayout == 0 : !string.IsNullOrWhiteSpace(chosen) && !string.IsNullOrWhiteSpace(drawn)) &&
@@ -34,6 +36,7 @@ namespace BapakSimulator
         private RiskGameProfile crash;
         private int crashSteps;
         private float crashElapsed;
+        private int failedUpdateDay;
 
         public IReadOnlyList<RiskGameProfile> Profiles => profiles;
         public long TotalSpent { get; private set; }
@@ -71,12 +74,22 @@ namespace BapakSimulator
                 return;
             }
 
+            if (failedUpdateDay != household.DayNumber)
             foreach (var profile in profiles)
             {
                 var state = states[profile.id];
-                if (state.dueDay > 0 && household.DayNumber >= state.dueDay) Settle(state);
-                if (profile.kind == RiskGameKind.Stock && household.DayNumber > state.stockDay)
-                    MoveStock(profile, state);
+                bool settle = state.dueDay > 0 && household.DayNumber >= state.dueDay;
+                bool quote = profile.kind == RiskGameKind.Stock && household.DayNumber > state.stockDay;
+                if ((settle || quote) && !household.TryCommit(TransactionKind.ExistingRiskActivity, profile.id, () =>
+                    {
+                        if (settle) Settle(state);
+                        if (quote) MoveStock(profile, state);
+                        return true;
+                    }))
+                {
+                    failedUpdateDay = household.DayNumber;
+                    break;
+                }
             }
 
             if (crash == null) return;
@@ -85,7 +98,7 @@ namespace BapakSimulator
             {
                 crashElapsed -= crash.crashStepSeconds;
                 if (UnityEngine.Random.Range(0, 100) >= crash.crashSurvivalPercent) ForfeitCrash();
-                else if (++crashSteps == crash.crashMaximumSteps) CashOut();
+                else if (++crashSteps == crash.crashMaximumSteps && !CashOut()) ForfeitCrash();
             }
         }
 
@@ -100,7 +113,19 @@ namespace BapakSimulator
 
         public bool Play(RiskGameProfile profile, int option)
         {
-            if (!CanPlay(profile)) return false;
+            if (!CanPlay(profile) || !household.TryCommit(TransactionKind.ExistingRiskActivity,
+                profile.id, () => ApplyPlay(profile, option))) return false;
+            if (profile.kind == RiskGameKind.Crash)
+            {
+                crash = profile;
+                crashSteps = 0;
+                crashElapsed = 0;
+            }
+            return true;
+        }
+
+        private bool ApplyPlay(RiskGameProfile profile, int option)
+        {
             var state = states[profile.id];
             if (profile.kind == RiskGameKind.Stock)
             {
@@ -116,10 +141,7 @@ namespace BapakSimulator
             if (!Spend(state, profile.stake)) return false;
             if (profile.kind == RiskGameKind.Crash)
             {
-                crash = profile;
-                crashSteps = 0;
-                crashElapsed = 0;
-                state.lastResult = "Putaran dimulai.";
+                state.lastResult = $"Putaran berakhir • −Rp{profile.stake:N0}";
                 return true;
             }
 
@@ -172,8 +194,12 @@ namespace BapakSimulator
         {
             if (!CanCashOut) return false;
             var state = states[crash.id];
-            int returned = Pay(state, Payout(crash.stake, CrashMultiplier));
-            state.lastResult = $"Cair pada {CrashMultiplier / 100f:0.00}× • Rp{returned:N0}";
+            if (!household.TryCommit(TransactionKind.ExistingRiskActivity, crash.id, () =>
+                {
+                    int returned = Pay(state, Payout(crash.stake, CrashMultiplier));
+                    state.lastResult = $"Cair pada {CrashMultiplier / 100f:0.00}× • Rp{returned:N0}";
+                    return true;
+                })) return false;
             crash = null;
             return true;
         }
@@ -205,9 +231,11 @@ namespace BapakSimulator
         private static int SellQuote(RiskGameProfile profile, RiskGameState state) =>
             Payout(state.stockPrice, 100 - profile.stockSpreadPercent);
 
-        public bool Sell(RiskGameProfile profile)
+        public bool Sell(RiskGameProfile profile) => CanSell(profile) &&
+            household.TryCommit(TransactionKind.ExistingRiskActivity, profile.id, () => ApplySale(profile));
+
+        private bool ApplySale(RiskGameProfile profile)
         {
-            if (!CanSell(profile)) return false;
             var state = states[profile.id];
             state.shares--;
             int returned = Pay(state, SellQuote(profile, state));
@@ -251,11 +279,16 @@ namespace BapakSimulator
             return $"{detail}\n{state.lastResult}\nArus kas bersih: Rp{state.returned - state.spent:N0}";
         }
 
-        internal RiskGameState[] Capture() => new List<RiskGameState>(states.Values).ToArray();
-
-        internal void Restore(RiskGameState[] saved)
+        internal RiskGameState[] Capture()
         {
-            crash = null;
+            var snapshot = new List<RiskGameState>(states.Count);
+            foreach (var state in states.Values) snapshot.Add(state.Copy());
+            return snapshot.ToArray();
+        }
+
+        internal void Restore(RiskGameState[] saved, bool resetCrash)
+        {
+            if (resetCrash) crash = null;
             TotalSpent = TotalReturned = 0;
             foreach (var profile in profiles)
                 states[profile.id] = new RiskGameState { id = profile.id, stockPrice = profile.stockAnchor };

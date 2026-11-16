@@ -1,0 +1,266 @@
+{
+    "version": 8,
+    "cash": 11000,
+    "recurringTransport": false,
+    "latest": {
+        "day": 4,
+        "pickup": 1,
+        "expenses": 0,
+        "fishingMinutes": 0,
+        "catches": 0,
+        "firstCastMinute": -1,
+        "pickupMinutes": 10,
+        "pickupFee": 0,
+        "income": 7000,
+        "debtChange": 0
+    },
+    "previous": {
+        "day": 3,
+        "pickup": 1,
+        "expenses": 20000,
+        "fishingMinutes": 0,
+        "catches": 0,
+        "firstCastMinute": -1,
+        "pickupMinutes": 10,
+        "pickupFee": 0,
+        "income": 8000,
+        "debtChange": -20000
+    },
+    "relationships": [],
+    "inventory": [],
+    "completedTrips": [
+        "f77f00d414fa430f99e0eb89cb913898"
+    ],
+    "vehicles": [
+        {
+            "id": "1904765f5f9548d6819806b003efbaa0",
+            "unlocked": true,
+            "tankLiters": 3.0,
+            "odometerMeters": 0.0,
+            "fuelUsedLiters": 0.0,
+            "fuelPurchasedLiters": 0.0,
+            "fuelSpent": 0
+        },
+        {
+            "id": "59769d9115ab4b2c9fef8736648a933f",
+            "unlocked": true,
+            "tankLiters": 25.220001220703125,
+            "odometerMeters": 0.0,
+            "fuelUsedLiters": 0.0,
+            "fuelPurchasedLiters": 0.0,
+            "fuelSpent": 0
+        }
+    ],
+    "npcFlags": [],
+    "billPaid": false,
+    "paidBills": 1,
+    "wagePayments": 2,
+    "wageRecipientCash": 14000,
+    "loanOutstanding": 0,
+    "loanDueDay": 0,
+    "loanOfferId": "",
+    "difficultyId": "mampus",
+    "inheritedHistory": true,
+    "risk": [
+        {
+            "id": "rezeki-petir",
+            "spent": 0,
+            "returned": 0,
+            "lastResult": "",
+            "dueDay": 0,
+            "chosen": "",
+            "drawn": "",
+            "pendingPayout": 0,
+            "stockPrice": 0,
+            "shares": 0,
+            "stockDay": 0
+        },
+        {
+            "id": "roket-nekat",
+            "spent": 0,
+            "returned": 0,
+            "lastResult": "",
+            "dueDay": 0,
+            "chosen": "",
+            "drawn": "",
+            "pendingPayout": 0,
+            "stockPrice": 0,
+            "shares": 0,
+            "stockDay": 0
+        },
+        {
+            "id": "bola-kampung",
+            "spent": 0,
+            "returned": 0,
+            "lastResult": "",
+            "dueDay": 0,
+            "chosen": "",
+            "drawn": "",
+            "pendingPayout": 0,
+            "stockPrice": 0,
+            "shares": 0,
+            "stockDay": 0
+        },
+        {
+            "id": "angka-malam",
+            "spent": 0,
+            "returned": 0,
+            "lastResult": "",
+            "dueDay": 0,
+            "chosen": "",
+            "drawn": "",
+            "pendingPayout": 0,
+            "stockPrice": 0,
+            "shares": 0,
+            "stockDay": 0
+        },
+        {
+            "id": "bursa-kampung",
+            "spent": 0,
+            "returned": 0,
+            "lastResult": "",
+            "dueDay": 0,
+            "chosen": "",
+            "drawn": "",
+            "pendingPayout": 0,
+            "stockPrice": 3000,
+            "shares": 0,
+            "stockDay": 0
+        }
+    ],
+    "activeDay": {
+        "day": 5,
+        "minute": 900.0,
+        "pickup": 1,
+        "coverage": 0,
+        "manualPickupPromised": false,
+        "expenses": 0,
+        "fishingMinutes": 0,
+        "catches": 0,
+        "firstCastMinute": -1,
+        "pickupMinutes": 10,
+        "pickupFee": 0
+    },
+    "transactions": [
+        {
+            "sequence": 1,
+            "day": 1,
+            "minute": 495,
+            "kind": 7,
+            "sourceId": "",
+            "cashChange": 0,
+            "debtChange": 0,
+            "cashIn": 0
+        },
+        {
+            "sequence": 2,
+            "day": 1,
+            "minute": 495,
+            "kind": 3,
+            "sourceId": "920b2463b1cb4c76822b0487b9d3d490",
+            "cashChange": 8000,
+            "debtChange": 0,
+            "cashIn": 8000
+        },
+        {
+            "sequence": 3,
+            "day": 2,
+            "minute": 495,
+            "kind": 7,
+            "sourceId": "",
+            "cashChange": 0,
+            "debtChange": 0,
+            "cashIn": 0
+        },
+        {
+            "sequence": 4,
+            "day": 2,
+            "minute": 495,
+            "kind": 3,
+            "sourceId": "920b2463b1cb4c76822b0487b9d3d490",
+            "cashChange": 8000,
+            "debtChange": 0,
+            "cashIn": 8000
+        },
+        {
+            "sequence": 5,
+            "day": 2,
+            "minute": 840,
+            "kind": 12,
+            "sourceId": "43718e429d884a0a833d53313c9f2f76",
+            "cashChange": 7000,
+            "debtChange": 0,
+            "cashIn": 7000
+        },
+        {
+            "sequence": 6,
+            "day": 2,
+            "minute": 900,
+            "kind": 0,
+            "sourceId": "",
+            "cashChange": -18000,
+            "debtChange": 0,
+            "cashIn": 0
+        },
+        {
+            "sequence": 7,
+            "day": 3,
+            "minute": 495,
+            "kind": 7,
+            "sourceId": "",
+            "cashChange": 0,
+            "debtChange": 0,
+            "cashIn": 0
+        },
+        {
+            "sequence": 8,
+            "day": 3,
+            "minute": 495,
+            "kind": 3,
+            "sourceId": "920b2463b1cb4c76822b0487b9d3d490",
+            "cashChange": 8000,
+            "debtChange": 0,
+            "cashIn": 8000
+        },
+        {
+            "sequence": 9,
+            "day": 3,
+            "minute": 900,
+            "kind": 2,
+            "sourceId": "",
+            "cashChange": -20000,
+            "debtChange": -20000,
+            "cashIn": 0
+        },
+        {
+            "sequence": 10,
+            "day": 4,
+            "minute": 495,
+            "kind": 7,
+            "sourceId": "",
+            "cashChange": 0,
+            "debtChange": 0,
+            "cashIn": 0
+        },
+        {
+            "sequence": 11,
+            "day": 4,
+            "minute": 840,
+            "kind": 12,
+            "sourceId": "43718e429d884a0a833d53313c9f2f76",
+            "cashChange": 7000,
+            "debtChange": 0,
+            "cashIn": 7000
+        },
+        {
+            "sequence": 12,
+            "day": 5,
+            "minute": 495,
+            "kind": 7,
+            "sourceId": "",
+            "cashChange": 0,
+            "debtChange": 0,
+            "cashIn": 0
+        }
+    ]
+}

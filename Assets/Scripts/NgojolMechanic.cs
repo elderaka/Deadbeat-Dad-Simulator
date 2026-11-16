@@ -30,15 +30,18 @@ namespace BapakSimulator
         private enum JobState { Offered, Accepted, Complete }
         private JobState state;
         private bool hasBoarded;
+        private bool payoutPending;
         private int routeIndex;
         private NpcResident resident;
         private NeighborBuyout buyout;
+        internal event Action OrderAccepted;
+        internal event Action<int> FareCompleted;
 
         public string RiderName => resident != null ? resident.Profile.DisplayName : base.Prompt;
 
         private Route Current => routes[routeIndex];
         public bool HasActiveOrder => state == JobState.Accepted;
-        public bool CanOpenOffer => isActiveAndEnabled && !HasActiveOrder;
+        public bool CanOpenOffer => isActiveAndEnabled && (!HasActiveOrder || payoutPending);
         public string PhoneStatus
         {
             get
@@ -47,6 +50,7 @@ namespace BapakSimulator
                 var route = Current;
                 return state switch
                 {
+                    JobState.Accepted when payoutPending => "Pembayaran tertunda • Coba lagi",
                     JobState.Accepted when !hasBoarded => $"Jemput: {route.pickupLabel}\nTujuan: {route.destinationLabel}",
                     JobState.Accepted => $"Antar ke {route.destinationLabel}",
                     JobState.Complete => $"Order selesai • +Rp{route.fare:N0}",
@@ -55,7 +59,7 @@ namespace BapakSimulator
             }
         }
 
-        protected override bool WantsRide => HasActiveOrder;
+        protected override bool WantsRide => HasActiveOrder && !payoutPending;
         protected override Transform ParkingDestination => HasActiveOrder ? Current.dropOff : null;
         public override string Prompt => state switch
         {
@@ -79,6 +83,11 @@ namespace BapakSimulator
         public void OpenPhoneOffer()
         {
             if (!CanOpenOffer || !household.IsConfigured || !Agent.isOnNavMesh) return;
+            if (payoutPending)
+            {
+                OnParkingArrival();
+                return;
+            }
             if (state == JobState.Complete && !TryAdvanceRoute()) return;
             StartConversation(true);
         }
@@ -98,7 +107,12 @@ namespace BapakSimulator
             return true;
         }
 
-        public override bool TryInteract() => StartConversation(false);
+        public override bool TryInteract()
+        {
+            if (!payoutPending) return StartConversation(false);
+            OnParkingArrival();
+            return !payoutPending;
+        }
 
         private bool StartConversation(bool byPhone)
         {
@@ -134,6 +148,7 @@ namespace BapakSimulator
             state = JobState.Accepted;
             Current.pickupBay.SetRouteVisible(true);
             household.ReportActivity($"Jemput penumpang di {Current.pickupLabel}.");
+            OrderAccepted?.Invoke();
             return true;
         }
 
@@ -156,10 +171,18 @@ namespace BapakSimulator
         protected override void OnParkingArrival()
         {
             if (!HasActiveOrder) return;
+            payoutPending = true;
+            if (!household.TryCommit(TransactionKind.Fare, resident?.Profile.Identity.PersistentId,
+                () =>
+                {
+                    household.Progression.CreditCash(Current.fare);
+                    return true;
+                })) return;
+            payoutPending = false;
             state = JobState.Complete;
             Current.dropOffBay.SetRouteVisible(false);
-            household.Progression.CreditCash(Current.fare);
             household.ReportActivity($"Order selesai • +Rp{Current.fare}.");
+            FareCompleted?.Invoke(Current.fare);
             if (buyout != null && buyout.Hangout != null)
             {
                 var filter = new NavMeshQueryFilter { agentTypeID = Agent.agentTypeID, areaMask = Agent.areaMask };

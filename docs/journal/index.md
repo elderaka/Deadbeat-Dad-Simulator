@@ -27,6 +27,9 @@ This is a durable, versioned scratchpad for brainstorming, experiments, multi-ag
 ## 2026-11-11
 - [Progression and Post-Slice Milestones](2026-11-11-progression-and-milestone-review.md) — bare-slice status, proposed connected unlocks, economy-first next milestone and documented gaps.
 
+## 2026-11-12
+- [Rural Kampung Environment](2026-11-12-rural-kampung.md) — Astra-assisted scenery, shared scene prefab, navigation and gameplay validation, visual evidence and remaining playtest checks.
+
 ## Create new journals
 Use:
 - **YYYY-MM-DD-brainstorm-topic.md** for exploratory discussions

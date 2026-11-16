@@ -15,6 +15,12 @@ MonoBehaviour:
   identity: {fileID: 11400000, guid: c1c73f95c678c81429913d79e17af114, type: 2}
   displayName: Anak
   routine:
+  - activity: Di rumah
+    startMinute: 360
+    endMinute: 480
+    blocksRequests: 0
+    location: {fileID: 11400000, guid: eda956e68b546ba4a8cec94a00a4b2ff, type: 2}
+    waitForSchoolPickup: 0
   - activity: Bersiap di rumah
     startMinute: 480
     endMinute: 500
@@ -27,7 +33,7 @@ MonoBehaviour:
     blocksRequests: 1
     location: {fileID: 11400000, guid: 23d48c7a0e923374097f0bc7d5b6df73, type: 2}
     waitForSchoolPickup: 0
-  - activity: Pulang setelah jemput
+  - activity: Pulang ke rumah
     startMinute: 720
     endMinute: 1440
     blocksRequests: 0

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: kampung-day-schedule
   m_EditorClassIdentifier: Assembly-CSharp::BapakSimulator.DaySchedule
   startMinute: 360
-  pickupStartMinute: 480
-  pickupDeadline: 780
+  pickupStartMinute: 720
+  pickupDeadline: 1140
+  transportPickupMinute: 780
   endMinute: 1320
   pickupDuration: 30
   fishingDuration: 30

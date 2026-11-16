@@ -22,6 +22,17 @@ namespace BapakSimulator
         }
 
         internal bool IsAtReturnStop => escort.IsReturningHome && !escort.IsFollowing;
+        private bool CanEscort
+        {
+            get
+            {
+                if (!household.IsDayRunning || escort.IsFollowing) return false;
+                if (escort.IsReturningHome)
+                    return factoryPickup != null ? factoryPickup.CanPickUp : household.CanStartManualPickup;
+                if (factoryPickup != null) return household.Minute < factoryPickup.ShiftStartMinute;
+                return resident.TryGetSchoolActivity(out var school) && household.Minute < school.startMinute;
+            }
+        }
 
         public void Call()
         {
@@ -32,6 +43,18 @@ namespace BapakSimulator
         {
             if (!isActiveAndEnabled || dialogue == null || household == null || !household.IsConfigured ||
                 !resident.IsConfigured || resident.IsTalkingInPerson) return false;
+
+            if ((byPhone || escort.IsReturningHome || !CanEscort) && resident.TryGetCurrentActivity(out var activity) &&
+                activity.blocksRequests)
+            {
+                household.ReportActivity($"{resident.Profile.DisplayName} • {activity.activity} s.d. {NpcResident.FormatMinute(activity.endMinute)}.");
+                return false;
+            }
+            if (escort.IsReturningHome && household.Minute >= (factoryPickup != null ? factoryPickup.Deadline : household.PickupDeadline))
+            {
+                household.ReportActivity($"{resident.Profile.DisplayName} sudah waktunya pulang sendiri.");
+                return false;
+            }
 
             int dayNumber = household.DayNumber;
             var identity = resident.Profile.Identity;
@@ -44,10 +67,18 @@ namespace BapakSimulator
                     factoryPickup.State == FactoryPickupRequest.RequestState.Waiting);
                 variables.SetValue("$factory_promised", factoryPickup != null &&
                     factoryPickup.State == FactoryPickupRequest.RequestState.Promised);
+                variables.SetValue("$factory_self_return", factoryPickup != null &&
+                    factoryPickup.State is FactoryPickupRequest.RequestState.Declined or FactoryPickupRequest.RequestState.Expired);
+                variables.SetValue("$factory_done", factoryPickup != null &&
+                    factoryPickup.State == FactoryPickupRequest.RequestState.Completed);
                 variables.SetValue("$factory_deadline", factoryPickup == null ? "" :
                     $"{factoryPickup.Deadline / 60:00}:{factoryPickup.Deadline % 60:00}");
                 variables.SetValue("$return_trip", escort.IsReturningHome);
-                variables.SetValue("$pickup_open", household.CanPromiseManualPickup);
+                variables.SetValue("$can_escort", CanEscort);
+                variables.SetValue("$pickup_open", factoryPickup != null ? household.CanPromiseManualPickup :
+                    IsAtReturnStop && household.CanStartManualPickup);
+                variables.SetValue("$school_deadline", NpcResident.FormatMinute(household.PickupDeadline));
+                variables.SetValue("$school_missed", household.SchoolPickupMissed);
                 variables.SetValue("$pickup_promised", household.ManualPickupPromised);
                 variables.SetValue("$pickup_mentioned", !string.IsNullOrEmpty(pickupMentionedFlag) &&
                     progression.HasNpcFlag(identity, pickupMentionedFlag));
@@ -59,7 +90,7 @@ namespace BapakSimulator
                 {
                     case "accept_factory_pickup": return factoryPickup != null && factoryPickup.TryRespond(true);
                     case "decline_factory_pickup": return factoryPickup != null && factoryPickup.TryRespond(false);
-                    case "escort": return !byPhone && escort.TryStartFollowing();
+                    case "escort": return !byPhone && CanEscort && escort.TryStartFollowing();
                     case "ask_coverage": return household.TryAskIbu();
                     case "promise_pickup": return household.TryPromiseManualPickup();
                     case "remember_pickup":

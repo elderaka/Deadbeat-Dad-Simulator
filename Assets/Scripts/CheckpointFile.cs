@@ -6,6 +6,8 @@ namespace BapakSimulator
     internal static class CheckpointFile
     {
         internal static string GetPath(string slot) => Path.Combine(Application.persistentDataPath, "Saves", slot + ".json");
+        internal static string GetPlaytestPath(string slot) =>
+            Path.Combine(Application.persistentDataPath, "Saves", "Playtests", slot + ".json");
 
         public static void Write(string path, CheckpointData data, bool keepBackup)
         {

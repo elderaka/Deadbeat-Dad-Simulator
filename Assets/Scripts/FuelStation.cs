@@ -8,6 +8,7 @@ namespace BapakSimulator
         [SerializeField] private ParkingMarker serviceBay;
         [SerializeField, Min(1)] private int pricePerLiter;
         [SerializeField, Min(0.1f)] private float litersPerPurchase;
+        internal int PricePerLiter => pricePerLiter;
 
         private void Awake()
         {
@@ -49,10 +50,13 @@ namespace BapakSimulator
                 return Refuse("Saldo tidak cukup untuk membeli bensin.");
 
             int cost = Mathf.Min(household.AvailableCash, Mathf.CeilToInt(liters * pricePerLiter));
-            if (!household.TrySpendCash(cost))
-                return Refuse("Saldo tidak cukup untuk membeli bensin.");
+            if (!household.TryCommit(TransactionKind.Fuel, nearest.PersistentId, () =>
+                {
+                    if (!household.TrySpendCash(cost)) return false;
+                    nearest.RecordFuelPurchase(liters, cost);
+                    return true;
+                })) return false;
 
-            nearest.RecordFuelPurchase(liters, cost);
             household.ReportActivity($"{nearest.name}: isi {liters:0.###} L • Rp{cost}.");
             return true;
         }

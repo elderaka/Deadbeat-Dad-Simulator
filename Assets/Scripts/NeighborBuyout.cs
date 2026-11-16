@@ -18,6 +18,7 @@ namespace BapakSimulator
         [SerializeField] private Transform hangout;
 
         private NpcResident resident;
+        private CheckpointSave checkpoint;
 
         internal Transform Hangout => hangout;
         private RelationshipDefinition Identity => resident.Profile.Identity;
@@ -26,17 +27,21 @@ namespace BapakSimulator
         private bool Declined => Progression.HasNpcFlag(Identity, declinedFlag);
         private bool Sold => Progression.HasNpcFlag(Identity, soldFlag);
         private bool Eligible => isActiveAndEnabled && household.IsConfigured && household.IsDayRunning &&
-            (finances.BillOverdue || finances.LoanOverdue);
+            !Declined && !Sold && (finances.BillOverdue || finances.LoanOverdue);
+        private bool CanDisclose => Eligible && !Knows;
+        private bool CanOffer => Eligible && Knows &&
+            household.DayNumber > checkpoint.LastTransactionDay(TransactionKind.Disclosure, Identity.PersistentId);
 
         private void Awake()
         {
             resident = GetComponent<NpcResident>();
-            if (resident.IsConfigured && household != null && finances != null && householdItem != null &&
+            if (household != null) checkpoint = household.GetComponent<CheckpointSave>();
+            if (resident.IsConfigured && checkpoint != null && finances != null && householdItem != null &&
                 householdItem.IsValid && itemVisual != null && offeredPrice > 0 && offeredPrice < referenceValue &&
                 !string.IsNullOrWhiteSpace(knowledgeFlag) && !string.IsNullOrWhiteSpace(declinedFlag) &&
                 !string.IsNullOrWhiteSpace(soldFlag) && knowledgeFlag != declinedFlag &&
                 knowledgeFlag != soldFlag && declinedFlag != soldFlag) return;
-            Debug.LogError($"Neighbor buyout on '{name}' needs an item, low offer and distinct memory flags.", this);
+            Debug.LogError($"Neighbor buyout on '{name}' needs finances with a checkpoint, an item, a low offer and distinct memory flags.", this);
             enabled = false;
         }
 
@@ -48,8 +53,8 @@ namespace BapakSimulator
         internal void Prepare(VariableStorageBehaviour variables)
         {
             bool configured = isActiveAndEnabled && household.IsConfigured;
-            variables.SetValue("$buyout_disclose", configured && Eligible && !Knows && !Declined && !Sold);
-            variables.SetValue("$buyout_available", configured && Eligible && Knows && !Declined && !Sold);
+            variables.SetValue("$buyout_disclose", configured && CanDisclose);
+            variables.SetValue("$buyout_available", configured && CanOffer);
             variables.SetValue("$buyout_declined", configured && Declined);
             variables.SetValue("$buyout_sold", configured && Sold);
             if (!configured) return;
@@ -60,14 +65,22 @@ namespace BapakSimulator
 
         internal bool Execute(string action)
         {
-            if (!Eligible || Declined || Sold) return false;
+            bool disclosure = action == "disclose_finances";
+            if (disclosure ? !CanDisclose : !CanOffer) return false;
+            var kind = disclosure ? TransactionKind.Disclosure : TransactionKind.BuyoutDecision;
+            if (!household.TryCommit(kind, Identity.PersistentId, () => Apply(action))) return false;
+            if (Sold) itemVisual.SetActive(false);
+            return true;
+        }
+
+        private bool Apply(string action)
+        {
             if (action == "disclose_finances")
             {
                 Progression.SetNpcFlag(Identity, knowledgeFlag);
                 return true;
             }
 
-            if (!Knows) return false;
             switch (action)
             {
                 case "decline_buyout":
@@ -77,7 +90,6 @@ namespace BapakSimulator
                     if (offeredPrice > int.MaxValue - household.Cash) return false;
                     Progression.SetNpcFlag(Identity, soldFlag);
                     Progression.CreditCash(offeredPrice);
-                    itemVisual.SetActive(false);
                     household.ReportActivity($"{householdItem.DisplayName} terjual • +Rp{offeredPrice:N0}.");
                     return true;
                 default:

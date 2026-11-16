@@ -10,6 +10,12 @@ namespace BapakSimulator
         internal IEnumerable<KeyValuePair<ItemDefinition, int>> Stacks => quantities;
 
         public int TotalCount { get; private set; }
+
+        internal void Clear()
+        {
+            quantities.Clear();
+            TotalCount = 0;
+        }
         public int Count(ItemDefinition item) => item != null && quantities.TryGetValue(item, out int count)
             ? count : 0;
 

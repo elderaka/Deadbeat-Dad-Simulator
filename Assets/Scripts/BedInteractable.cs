@@ -6,15 +6,16 @@ namespace BapakSimulator
     {
         [SerializeField] private PickupDay household;
         [SerializeField] private string sleepPrompt;
+        [SerializeField] private string saveAndAdvancePrompt;
         [SerializeField] private string morningPrompt;
 
-        public override string Prompt => household != null && household.IsDayRunning ? sleepPrompt : morningPrompt;
+        public override string Prompt => household == null ? morningPrompt :
+            household.IsDayRunning ? sleepPrompt : household.NeedsRestSave ? saveAndAdvancePrompt : morningPrompt;
 
         public override bool TryInteract()
         {
             if (!isActiveAndEnabled || household == null || !household.IsConfigured) return false;
-            household.UseHome();
-            return true;
+            return household.TryRest();
         }
     }
 }

@@ -17,6 +17,7 @@ namespace BapakSimulator
         [SerializeField] private UnityEvent arrivedDestination = new UnityEvent();
         [SerializeField] private UnityEvent arrivedHome = new UnityEvent();
         internal event System.Action<Transform> EscortedArrival;
+        internal event System.Action EscortStarted;
 
         internal void SyncRoutineArrival(Transform point)
         {
@@ -68,6 +69,7 @@ namespace BapakSimulator
 
             Agent.ResetPath();
             following = true;
+            EscortStarted?.Invoke();
             nextRepath = 0;
             return true;
         }

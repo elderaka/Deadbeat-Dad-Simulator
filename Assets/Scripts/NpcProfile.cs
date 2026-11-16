@@ -55,8 +55,12 @@ namespace BapakSimulator
             return false;
         }
 
-        public bool HasAvailability(float earliest, int deadline, int duration)
+        public bool HasAvailability(float earliest, int deadline, int duration) =>
+            TryFindAvailableStart(earliest, deadline, duration, out _);
+
+        internal bool TryFindAvailableStart(float earliest, int deadline, int duration, out int start)
         {
+            start = 0;
             if (duration <= 0 || earliest < 0 || deadline > 24 * 60) return false;
             foreach (var entry in routine)
             {
@@ -64,7 +68,8 @@ namespace BapakSimulator
                 if (earliest + duration <= entry.startMinute) break;
                 earliest = entry.endMinute;
             }
-            return earliest + duration <= deadline;
+            start = Mathf.CeilToInt(earliest);
+            return start + duration <= deadline;
         }
 
     }
